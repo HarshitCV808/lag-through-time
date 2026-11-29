@@ -19,10 +19,26 @@ export class Button extends Phaser.GameObjects.Container {
       .setOrigin(0.5);
     this.add([this.g, this.t]);
     this.setSize(10, 10).setInteractive({ useHandCursor: true });
-    this.on('pointerover', () => { this.hover = true; this.draw(); });
-    this.on('pointerout', () => { this.hover = false; this.setScale(1); this.draw(); });
-    this.on('pointerdown', () => this.setScale(0.96));
-    this.on('pointerup', () => { this.setScale(1); sfx('click'); onClick(); });
+    // Touch screens fire "over" on tap and never "out", which left buttons stuck lit.
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    this.on('pointerover', () => { if (canHover && !opts.disabled) { this.hover = true; this.draw(); } });
+    this.on('pointerout', () => { this.hover = false; this.down = false; this.press(1, 160); this.draw(); });
+    this.on('pointerdown', () => { this.down = true; this.press(0.97, 100); });
+    // Only a press that started on this button counts, so a drag that ends here doesn't click.
+    this.on('pointerup', () => {
+      if (!this.down) return;
+      this.down = false;
+      sfx('click');
+      onClick();
+      if (this.active) this.press(1, 160); // the click may have rebuilt the panel and destroyed us
+    });
+  }
+
+  // Quick ease-out squeeze: feedback that the tap landed, faster on release than on press.
+  press(to, ms) {
+    this.scene?.tweens.killTweensOf(this);
+    if (!this.scene || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return this.setScale(to);
+    this.scene.tweens.add({ targets: this, scale: to, duration: ms, ease: 'Quart.Out' });
   }
 
   place(x, y, w, h, fs) {
@@ -42,7 +58,16 @@ export class Button extends Phaser.GameObjects.Container {
     const y = -h / 2;
     const lw = Math.max(2, h * 0.05);
     g.clear();
-    this.setAlpha(opts.disabled ? 0.4 : 1);
+    // Disabled buttons still carry instructions ("Pick at least one to start"), so keep the
+    // label readable: a dashed-feeling outline in the era's dim ink instead of fading it all.
+    this.t.setColor(opts.disabled ? th.dim : opts.ink || (opts.ghost ? th.ink : th.btnInk));
+    if (opts.disabled && th.name !== 'y2k') { // 2003 keeps its grey bevel, just with dim text
+      const r = th.name === 'cloud' ? h / 2 : th.name === 'ai' ? h * 0.28 : 0;
+      g.lineStyle(lw, hex(th.dim), 0.5);
+      if (r) g.strokeRoundedRect(x, y, w, h, r);
+      else g.strokeRect(x, y, w, h);
+      return;
+    }
     const fill = hex(opts.fill || th.btnFill);
     if (th.name === 'y2k') {
       const [hi, lo] = opts.pressed ? [0x3a3a3a, 0xffffff] : [0xffffff, 0x3a3a3a];
@@ -176,6 +201,8 @@ function buildPanel(scene, th, { kicker, title, body, question, buttons = [], fo
   const ph = y + pad;
 
   const g = scene.add.graphics();
+  // The 2026 card is see-through glass; under a modal that let the page's text show through.
+  if (th.name === 'ai') g.fillStyle(hex(th.bg)).fillRoundedRect(-pw / 2, 0, pw, ph, s(22));
   drawCard(g, th, -pw / 2, 0, pw, ph, s, bar);
   inner.add(g);
   inner.add(items);

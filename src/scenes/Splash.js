@@ -69,7 +69,7 @@ export default class Splash extends Base {
       if (!this.reduced) {
         this.cameras.main.flash(260, 0, 104, 181);
         sfx('whoosh');
-        this.tweens.add({ targets: tap, alpha: 0.35, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        this.tweens.add({ targets: tap, alpha: 0.6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         this.time.delayedCall(150, () => confetti(this, this.W / 2, this.H * 0.42, ['#00c7fd', '#ffffff', '#ffc145', '#ff5fa2', '#2ef2c8'], 70));
       }
     }

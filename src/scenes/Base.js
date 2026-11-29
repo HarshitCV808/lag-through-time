@@ -134,7 +134,7 @@ export default class Base extends Phaser.Scene {
       const y = o.inner.y;
       o.inner.setAlpha(0).setY(y + this.s(24));
       o.dim.setAlpha(0);
-      this.tweens.add({ targets: o.inner, alpha: 1, y, duration: 260, ease: 'Back.Out' });
+      this.tweens.add({ targets: o.inner, alpha: 1, y, duration: 260, ease: 'Quart.Out' }); // no overshoot: it's a dialog, not a toy
       this.tweens.add({ targets: o.dim, alpha: 1, duration: 200 });
     }
   }
